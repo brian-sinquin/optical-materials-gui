@@ -1,0 +1,89 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "optical-materials-gui"
+version = "0.1.0"
+description = "Research-oriented optical dispersion workbench and GUI for the RefractiveIndex.INFO database"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Brian Sinquin", email = "148503669+brian-sinquin@users.noreply.github.com" }
+]
+keywords = [
+    "optics",
+    "photonics",
+    "refractive-index",
+    "sellmeier",
+    "dispersion",
+    "group-velocity-dispersion",
+    "fresnel",
+    "streamlit",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "streamlit>=1.40",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "plotly>=5.20",
+    "PyYAML>=6.0",
+    "refractiveindex>=1.0.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/brian-sinquin/optical-materials-gui"
+Repository = "https://github.com/brian-sinquin/optical-materials-gui"
+"Bug Tracker" = "https://github.com/brian-sinquin/optical-materials-gui/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["optical_materials*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [
+    ".cache",
+    ".venv",
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "UP",
+    "B",
+]
+ignore = [
+    "E501",
+]
