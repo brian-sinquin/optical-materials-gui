@@ -63,19 +63,35 @@ def fresnel_coefficients(
     }
 
 
+_FORMULA_X = np.linspace(-1.0, 1.0, 17)
+_FORMULA_REL_HALF_WIDTH = 2e-3
+# Precompute linear weights that give p'(0), p''(0), p'''(0) for the degree-10
+# least-squares polynomial fit on the fixed 17-point grid _FORMULA_X.
+_V = np.vander(_FORMULA_X, N=11, increasing=True)
+_PINV = np.linalg.pinv(_V)
+_W1 = _PINV[1]  # coeff of x^1 == p'(0)
+_W2 = 2.0 * _PINV[2]  # 2 * coeff of x^2 == p''(0)
+_W3 = 6.0 * _PINV[3]  # 6 * coeff of x^3 == p'''(0)
+
+
+def _formula_derivatives_batch(
+    model: MaterialModel, wavelengths_um: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Vectorized derivatives dn/dλ through d³n/dλ³, λ in metres."""
+    wl_um = np.asarray(wavelengths_um, dtype=float)
+    wl_grid = wl_um[:, None] * (1.0 + _FORMULA_REL_HALF_WIDTH * _FORMULA_X[None, :])
+    y_grid = np.asarray(model.n(wl_grid.ravel()), dtype=float).reshape(wl_grid.shape)
+    scale_m = wl_um * (1e-6 * _FORMULA_REL_HALF_WIDTH)
+    d1 = (y_grid @ _W1) / scale_m
+    d2 = (y_grid @ _W2) / (scale_m**2)
+    d3 = (y_grid @ _W3) / (scale_m**3)
+    return d1, d2, d3
+
+
 def _formula_derivatives(model: MaterialModel, wavelength_um: float) -> tuple[float, float, float]:
     """Derivatives dn/dλ through d³n/dλ³, λ in metres, via a local high-order fit."""
-    # A dimensionless local coordinate avoids the catastrophic scaling of SI derivatives.
-    x = np.linspace(-1.0, 1.0, 17)
-    relative_half_width = 2e-3
-    wl_um = wavelength_um * (1 + relative_half_width * x)
-    p = np.polynomial.Polynomial.fit(x, model.n(wl_um), deg=10).convert()
-    scale_m = wavelength_um * 1e-6 * relative_half_width
-    return (
-        float(p.deriv(1)(0) / scale_m),
-        float(p.deriv(2)(0) / scale_m**2),
-        float(p.deriv(3)(0) / scale_m**3),
-    )
+    d1, d2, d3 = _formula_derivatives_batch(model, np.array([wavelength_um], dtype=float))
+    return float(d1[0]), float(d2[0]), float(d3[0])
 
 
 def _tabulated_derivatives(
@@ -108,13 +124,11 @@ def calculate_dispersion(
     wl_m = wl_nm * 1e-9
     n = model.n(wl_um)
     k = model.k(wl_um)
-    derivs = np.asarray(
-        [
-            (_formula_derivatives if model.is_formula else _tabulated_derivatives)(model, x)
-            for x in wl_um
-        ]
-    )
-    d1, d2, d3 = derivs.T
+    if model.is_formula:
+        d1, d2, d3 = _formula_derivatives_batch(model, wl_um)
+    else:
+        derivs = np.asarray([_tabulated_derivatives(model, x) for x in wl_um])
+        d1, d2, d3 = derivs.T
     ng = n - wl_m * d1
     beta2 = wl_m**3 * d2 / (2 * np.pi * C**2)
     beta3 = -(wl_m**4) * (3 * d2 + wl_m * d3) / (4 * np.pi**2 * C**3)
