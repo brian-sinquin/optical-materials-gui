@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Optical Materials Lab</title>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" defer></script>
   <style>
     :root {
       --bg: #f4f1ea;
@@ -275,13 +275,35 @@ const baseLayout = (title, xlab, ylab = "") => ({
 });
 
 let lastData = null;
+let lastFresnelKey = "";
 let timer = null;
 
-async function loadCatalog(q = "") {
+function readUrlState() {
+  const sp = new URLSearchParams(location.search);
+  for (const [param, id] of [["thickness", "thickness"], ["center", "center"], ["wlmin", "wlmin"], ["wlmax", "wlmax"], ["samples", "samples"], ["fwhm", "fwhm"]]) {
+    if (sp.has(param)) $(id).value = sp.get(param);
+  }
+  return sp.get("key") || "main/SiO2/Malitson";
+}
+
+function writeUrlState(key) {
+  const sp = new URLSearchParams({
+    key,
+    thickness: $("thickness").value,
+    center: $("center").value,
+    wlmin: $("wlmin").value,
+    wlmax: $("wlmax").value,
+    samples: $("samples").value,
+    fwhm: $("fwhm").value,
+  });
+  history.replaceState(null, "", `${location.pathname}?${sp}`);
+}
+
+async function loadCatalog(q = "", preferredKey = "main/SiO2/Malitson") {
   const res = await fetch(`${base}/api/catalog?q=${encodeURIComponent(q)}&limit=300`);
   const data = await res.json();
   const sel = $("material");
-  const prev = sel.value;
+  const prev = sel.value || preferredKey;
   sel.innerHTML = "";
   for (const item of data.items) {
     const opt = document.createElement("option");
@@ -296,22 +318,26 @@ async function loadCatalog(q = "") {
 async function refresh() {
   const key = $("material").value;
   if (!key) return;
+  writeUrlState(key);
+  const centerVal = $("center").value;
+  const fresnelKey = `${key}|${centerVal}`;
+  const needFresnel = fresnelKey !== lastFresnelKey;
   const params = new URLSearchParams({
     key,
     thickness_mm: $("thickness").value,
-    center_nm: $("center").value,
+    center_nm: centerVal,
     wl_min: $("wlmin").value,
     wl_max: $("wlmax").value,
     samples: $("samples").value,
     fwhm_fs: $("fwhm").value,
   });
   const t0 = performance.now();
-  const [dRes, fRes] = await Promise.all([
-    fetch(`${base}/api/dispersion?${params}`),
-    fetch(`${base}/api/fresnel?key=${encodeURIComponent(key)}&center_nm=${encodeURIComponent($("center").value)}`),
-  ]);
+  const dPromise = fetch(`${base}/api/dispersion?${params}`);
+  const fPromise = needFresnel ? fetch(`${base}/api/fresnel?key=${encodeURIComponent(key)}&center_nm=${encodeURIComponent(centerVal)}`) : null;
+  const dRes = await dPromise;
+  const fRes = fPromise ? await fPromise : null;
   const d = await dRes.json();
-  const f = await fRes.json();
+  const f = fRes ? await fRes.json() : null;
   const ms = (performance.now() - t0).toFixed(1);
 
   if (!dRes.ok) {
@@ -324,7 +350,9 @@ async function refresh() {
   $("timing").textContent = `${ms} ms round-trip`;
 
   const m = d.material;
-  $("sourceCard").innerHTML = `<strong>${m.label}</strong><br><span>${m.model_name} · ${m.backend_name} · valid ${m.valid_min_nm}–${m.valid_max_nm} nm${m.abbe_number ? ` · Vd = ${m.abbe_number.toFixed(2)}` : ""}</span>`;
+  const prov = m.provenance_url ? ` · <a href="${m.provenance_url}" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none;font-weight:600">source YAML ↗</a>` : "";
+  const note = m.comments ? ` · ${m.comments}` : "";
+  $("sourceCard").innerHTML = `<strong>${m.label}</strong><br><span>${m.model_name} · ${m.backend_name} · valid ${m.valid_min_nm}–${m.valid_max_nm} nm${m.abbe_number ? ` · Vd = ${m.abbe_number.toFixed(2)}` : ""}${note}${prov}</span>`;
   $("m-n").textContent = fmt(d.probe.n, 7);
   $("m-ng").textContent = fmt(d.probe.group_index, 7);
   $("m-b2").textContent = fmt(d.probe.beta2_fs2_mm, 5);
@@ -347,7 +375,8 @@ async function refresh() {
       { x: wl, y: d.series.beta3_fs3_mm, name: "β₃", line: { color: "#b2915b", width: 2.5 } },
     ], { ...baseLayout("Third-order dispersion", "Wavelength (nm)", "fs³/mm"), shapes: [{ type: "line", x0: wl[0], x1: wl[wl.length - 1], y0: 0, y1: 0, line: { color: "#87969a", dash: "dot" } }] }, { responsive: true });
 
-    if (fRes.ok) {
+    if (fRes && fRes.ok && f) {
+      lastFresnelKey = fresnelKey;
       Plotly.react("plot-fresnel-r", [
         { x: f.angle_deg, y: f.R_s, name: "Rs", line: { color: "#193b4d", width: 2 } },
         { x: f.angle_deg, y: f.R_p, name: "Rp", line: { color: "#ff6b4a", width: 2 } },
@@ -400,7 +429,8 @@ $("exportCsv").addEventListener("click", () => {
   a.click();
 });
 
-loadCatalog().then(() => {
+const initialKey = readUrlState();
+loadCatalog("", initialKey).then(() => {
   const wait = () => window.Plotly ? refresh() : setTimeout(wait, 50);
   wait();
 });

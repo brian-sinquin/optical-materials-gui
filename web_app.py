@@ -7,6 +7,7 @@ zero-build static SPA frontend.
 
 from __future__ import annotations
 
+import functools
 import html
 import re
 from pathlib import Path
@@ -34,7 +35,24 @@ STATIC_DIR = Path(__file__).parent / "static"
 _db = RiiDatabase()
 _catalog: list[CatalogEntry] = _db.catalog()
 _catalog_by_key: dict[str, CatalogEntry] = {entry.key: entry for entry in _catalog}
-_material_cache: dict[str, Any] = {}
+
+
+def _float_param(params, name: str, default: float, min_val: float | None = None, max_val: float | None = None) -> float:
+    val = float(params.get(name, str(default)))
+    if min_val is not None:
+        val = max(min_val, val)
+    if max_val is not None:
+        val = min(max_val, val)
+    return val
+
+
+def _int_param(params, name: str, default: int, min_val: int | None = None, max_val: int | None = None) -> int:
+    val = int(params.get(name, str(default)))
+    if min_val is not None:
+        val = max(min_val, val)
+    if max_val is not None:
+        val = min(max_val, val)
+    return val
 
 
 def _clean_markup(text: str) -> str:
@@ -50,13 +68,12 @@ def _to_json_list(arr: np.ndarray) -> list[float | None]:
     return out
 
 
+@functools.lru_cache(maxsize=256)
 def _get_material(key: str):
-    if key not in _material_cache:
-        entry = _catalog_by_key.get(key)
-        if entry is None:
-            raise KeyError(f"Unknown material key: {key}")
-        _material_cache[key] = _db.material(entry)
-    return _material_cache[key]
+    entry = _catalog_by_key.get(key)
+    if entry is None:
+        raise KeyError(f"Unknown material key: {key}")
+    return _db.material(entry)
 
 
 async def index(_request: Request) -> FileResponse:
@@ -85,13 +102,14 @@ async def api_catalog(request: Request) -> JSONResponse:
 
 async def api_dispersion(request: Request) -> JSONResponse:
     key = request.query_params.get("key", "main/SiO2/Malitson")
+    p = request.query_params
     try:
-        thickness_mm = max(1e-6, float(request.query_params.get("thickness_mm", "1.0")))
-        center_nm = max(1.0, float(request.query_params.get("center_nm", "800.0")))
-        wl_min = float(request.query_params.get("wl_min", "400.0"))
-        wl_max = float(request.query_params.get("wl_max", "1600.0"))
-        samples = max(11, min(2001, int(request.query_params.get("samples", "401"))))
-        fwhm_fs = max(1.0, float(request.query_params.get("fwhm_fs", "50.0")))
+        thickness_mm = _float_param(p, "thickness_mm", 1.0, min_val=1e-6)
+        center_nm = _float_param(p, "center_nm", 800.0, min_val=1.0)
+        wl_min = _float_param(p, "wl_min", 400.0)
+        wl_max = _float_param(p, "wl_max", 1600.0)
+        samples = _int_param(p, "samples", 401, min_val=11, max_val=2001)
+        fwhm_fs = _float_param(p, "fwhm_fs", 50.0, min_val=1.0)
     except ValueError as exc:
         return JSONResponse({"error": f"Invalid numeric parameter: {exc}"}, status_code=400)
 
@@ -161,10 +179,11 @@ async def api_dispersion(request: Request) -> JSONResponse:
 
 async def api_fresnel(request: Request) -> JSONResponse:
     key = request.query_params.get("key", "main/SiO2/Malitson")
+    p = request.query_params
     try:
-        center_nm = max(1.0, float(request.query_params.get("center_nm", "800.0")))
-        n_inc = float(request.query_params.get("n_incident", "1.0"))
-        samples = max(19, min(361, int(request.query_params.get("samples", "181"))))
+        center_nm = _float_param(p, "center_nm", 800.0, min_val=1.0)
+        n_inc = _float_param(p, "n_incident", 1.0)
+        samples = _int_param(p, "samples", 181, min_val=19, max_val=361)
     except ValueError as exc:
         return JSONResponse({"error": f"Invalid numeric parameter: {exc}"}, status_code=400)
 
