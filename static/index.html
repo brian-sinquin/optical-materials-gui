@@ -28,7 +28,7 @@
     }
     .layout {
       display: grid;
-      grid-template-columns: 300px 1fr;
+      grid-template-columns: 300px minmax(0, 1fr);
       min-height: 100vh;
     }
     aside {
@@ -38,6 +38,7 @@
       display: flex;
       flex-direction: column;
       gap: 1.1rem;
+      min-width: 0;
     }
     .back {
       font-size: 0.82rem;
@@ -68,12 +69,17 @@
       border-radius: 6px;
       background: #fff;
       color: var(--ink);
+      max-width: 100%;
+      min-width: 0;
+    }
+    aside input, aside select {
+      width: 100%;
     }
     input:focus, select:focus {
       outline: 2px solid rgba(8, 126, 139, 0.25);
       border-color: var(--teal);
     }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
     button.primary {
       background: var(--teal);
       color: #fff;
@@ -87,6 +93,7 @@
       padding: 1.5rem 2rem 3rem;
       max-width: 1280px;
       width: 100%;
+      min-width: 0;
     }
     header {
       border-bottom: 1px solid #b9c5c4;
@@ -115,6 +122,7 @@
       border-radius: 6px;
       margin-bottom: 1rem;
       font-size: 0.88rem;
+      overflow-wrap: anywhere;
     }
     .source-card span { color: var(--muted); font-size: 0.82rem; }
     .metrics {
@@ -128,9 +136,10 @@
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 0.75rem 0.9rem;
+      min-width: 0;
     }
     .metric .label { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.25rem; }
-    .metric .value { font-size: 1.2rem; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .metric .value { font-size: clamp(0.98rem, 1.3vw, 1.18rem); font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
     .tabs {
       display: flex;
       gap: 0.25rem;
@@ -150,13 +159,15 @@
     .tab.active { color: var(--teal); border-bottom-color: var(--teal); }
     .panel { display: none; }
     .panel.active { display: block; }
-    .plots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .plots2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-bottom: 1rem; }
     .plot-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 0.5rem;
-      min-height: 320px;
+      height: 350px;
+      min-width: 0;
+      overflow: hidden;
     }
     .caption { font-size: 0.82rem; color: var(--muted); margin-top: 0.4rem; }
     .error { background: #fff1ee; border: 1px solid #f2b8aa; color: #8c2d19; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; display: none; }
@@ -271,13 +282,13 @@ const base = location.pathname.endsWith("/") ? location.pathname.slice(0, -1) : 
 const fmt = (v, d = 5) => (v === null || v === undefined || !Number.isFinite(v)) ? "—" : Number(v).toPrecision(d);
 const baseLayout = (title, xlab, ylab = "") => ({
   title: { text: title, font: { size: 14, color: "#152a35" } },
-  margin: { l: 55, r: 20, t: 42, b: 44 },
+  margin: { l: 58, r: 20, t: 42, b: 64 },
   paper_bgcolor: "rgba(0,0,0,0)",
   plot_bgcolor: "#fffdf8",
   hovermode: "x unified",
-  xaxis: { title: xlab, gridcolor: "#e8e4da" },
-  yaxis: { title: ylab, gridcolor: "#e8e4da" },
-  legend: { orientation: "h", y: -0.22 }
+  xaxis: { title: { text: xlab, standoff: 10 }, gridcolor: "#e8e4da" },
+  yaxis: { title: { text: ylab, standoff: 8 }, gridcolor: "#e8e4da" },
+  legend: { orientation: "h", x: 0, y: -0.28 }
 });
 
 let lastData = null;
@@ -431,8 +442,11 @@ document.querySelectorAll(".tab").forEach(btn => {
     document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
     btn.classList.add("active");
-    $(`panel-${btn.dataset.tab}`).classList.add("active");
-    window.dispatchEvent(new Event("resize"));
+    const panel = $(`panel-${btn.dataset.tab}`);
+    panel.classList.add("active");
+    if (window.Plotly) {
+      panel.querySelectorAll(".plot-card").forEach(el => Plotly.Plots.resize(el));
+    }
   });
 });
 
