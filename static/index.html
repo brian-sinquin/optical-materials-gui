@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optical Materials Lab</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #fffdf8;
+      --ink: #152a35;
+      --muted: #61737c;
+      --teal: #087e8b;
+      --coral: #ff6b4a;
+      --navy: #193b4d;
+      --sand: #b2915b;
+      --border: #d8d4c9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 90% 0%, #dbeeea 0, transparent 35%), var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+    .back {
+      font-size: 0.82rem;
+      color: var(--teal);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    aside h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    input, select, button {
+      font: inherit;
+      padding: 0.48rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(8, 126, 139, 0.25);
+      border-color: var(--teal);
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    button.primary {
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.55rem 0.9rem;
+    }
+    button.primary:hover { background: #06636d; }
+    main {
+      padding: 1.5rem 2rem 3rem;
+      max-width: 1280px;
+      width: 100%;
+    }
+    header {
+      border-bottom: 1px solid #b9c5c4;
+      padding-bottom: 0.9rem;
+      margin-bottom: 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      color: var(--teal);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    header h1 { font-size: 2rem; letter-spacing: -0.03em; margin-top: 0.15rem; }
+    #timing { font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .source-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+    }
+    .source-card span { color: var(--muted); font-size: 0.82rem; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+    }
+    .metric .label { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .metric .value { font-size: 1.2rem; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      border-bottom: 1px solid #c5cecb;
+      margin-bottom: 1rem;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 0.55rem 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .plots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .plot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem;
+      min-height: 320px;
+    }
+    .caption { font-size: 0.82rem; color: var(--muted); margin-top: 0.4rem; }
+    .error { background: #fff1ee; border: 1px solid #f2b8aa; color: #8c2d19; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; display: none; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+      .plots2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="back" href="/">&larr; Optics Tools</a>
+    <h2>Dataset</h2>
+    <label>Filter material
+      <input id="filter" type="text" placeholder="e.g. SiO2, BK7, CaF2">
+    </label>
+    <label>Published dataset
+      <select id="material"></select>
+    </label>
+
+    <h2>Experiment</h2>
+    <label>Thickness (mm)
+      <input id="thickness" type="number" step="0.1" min="0.000001" value="1.0">
+    </label>
+    <label>Probe wavelength (nm)
+      <input id="center" type="number" step="10" min="1" value="800">
+    </label>
+    <div class="row2">
+      <label>Sweep min (nm)
+        <input id="wlmin" type="number" step="50" min="100" value="400">
+      </label>
+      <label>Sweep max (nm)
+        <input id="wlmax" type="number" step="50" min="100" value="1600">
+      </label>
+    </div>
+    <label>Resolution
+      <select id="samples">
+        <option value="101">101</option>
+        <option value="201">201</option>
+        <option value="401" selected>401</option>
+        <option value="801">801</option>
+        <option value="1201">1201</option>
+      </select>
+    </label>
+    <label>Pulse FWHM (fs)
+      <input id="fwhm" type="number" step="5" min="1" value="50">
+    </label>
+    <button class="primary" id="exportCsv" type="button">Export sweep CSV</button>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <div class="eyebrow">RefractiveIndex.INFO · ASGI Dispersion Engine</div>
+        <h1>Optical Materials Lab</h1>
+      </div>
+      <div id="timing">ready</div>
+    </header>
+
+    <div id="error" class="error"></div>
+    <div id="sourceCard" class="source-card">Loading catalog…</div>
+
+    <section class="metrics">
+      <div class="metric"><div class="label">Phase index n</div><div class="value" id="m-n">—</div></div>
+      <div class="metric"><div class="label">Group index nᵍ</div><div class="value" id="m-ng">—</div></div>
+      <div class="metric"><div class="label">GVD β₂ (fs²/mm)</div><div class="value" id="m-b2">—</div></div>
+      <div class="metric"><div class="label">GDD β₂L (fs²)</div><div class="value" id="m-gdd">—</div></div>
+      <div class="metric"><div class="label">TOD β₃L (fs³)</div><div class="value" id="m-tod">—</div></div>
+      <div class="metric"><div class="label">Out FWHM (fs)</div><div class="value" id="m-fwhm">—</div></div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="dispersion" type="button">Dispersion</button>
+      <button class="tab" data-tab="fresnel" type="button">Fresnel</button>
+      <button class="tab" data-tab="loss" type="button">Loss &amp; Slab</button>
+    </div>
+
+    <section id="panel-dispersion" class="panel active">
+      <div class="plots2">
+        <div class="plot-card" id="plot-index"></div>
+        <div class="plot-card" id="plot-beta2"></div>
+      </div>
+      <div class="plot-card" id="plot-beta3"></div>
+      <p class="caption" id="zdw"></p>
+    </section>
+
+    <section id="panel-fresnel" class="panel">
+      <div class="plots2">
+        <div class="plot-card" id="plot-fresnel-r"></div>
+        <div class="plot-card" id="plot-fresnel-t"></div>
+      </div>
+    </section>
+
+    <section id="panel-loss" class="panel">
+      <div class="plots2">
+        <div class="plot-card" id="plot-alpha"></div>
+        <div class="plot-card" id="plot-slab"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const base = location.pathname.endsWith("/") ? location.pathname.slice(0, -1) : location.pathname;
+const fmt = (v, d = 5) => (v === null || v === undefined || !Number.isFinite(v)) ? "—" : Number(v).toPrecision(d);
+const baseLayout = (title, xlab, ylab = "") => ({
+  title: { text: title, font: { size: 14, color: "#152a35" } },
+  margin: { l: 55, r: 20, t: 42, b: 44 },
+  paper_bgcolor: "rgba(0,0,0,0)",
+  plot_bgcolor: "#fffdf8",
+  hovermode: "x unified",
+  xaxis: { title: xlab, gridcolor: "#e8e4da" },
+  yaxis: { title: ylab, gridcolor: "#e8e4da" },
+  legend: { orientation: "h", y: -0.22 }
+});
+
+let lastData = null;
+let timer = null;
+
+async function loadCatalog(q = "") {
+  const res = await fetch(`${base}/api/catalog?q=${encodeURIComponent(q)}&limit=300`);
+  const data = await res.json();
+  const sel = $("material");
+  const prev = sel.value;
+  sel.innerHTML = "";
+  for (const item of data.items) {
+    const opt = document.createElement("option");
+    opt.value = item.key;
+    opt.textContent = item.label;
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else if ([...sel.options].some(o => o.value === "main/SiO2/Malitson")) sel.value = "main/SiO2/Malitson";
+}
+
+async function refresh() {
+  const key = $("material").value;
+  if (!key) return;
+  const params = new URLSearchParams({
+    key,
+    thickness_mm: $("thickness").value,
+    center_nm: $("center").value,
+    wl_min: $("wlmin").value,
+    wl_max: $("wlmax").value,
+    samples: $("samples").value,
+    fwhm_fs: $("fwhm").value,
+  });
+  const t0 = performance.now();
+  const [dRes, fRes] = await Promise.all([
+    fetch(`${base}/api/dispersion?${params}`),
+    fetch(`${base}/api/fresnel?key=${encodeURIComponent(key)}&center_nm=${encodeURIComponent($("center").value)}`),
+  ]);
+  const d = await dRes.json();
+  const f = await fRes.json();
+  const ms = (performance.now() - t0).toFixed(1);
+
+  if (!dRes.ok) {
+    $("error").textContent = d.error || "Failed to compute dispersion";
+    $("error").style.display = "block";
+    return;
+  }
+  $("error").style.display = "none";
+  lastData = d;
+  $("timing").textContent = `${ms} ms round-trip`;
+
+  const m = d.material;
+  $("sourceCard").innerHTML = `<strong>${m.label}</strong><br><span>${m.model_name} · ${m.backend_name} · valid ${m.valid_min_nm}–${m.valid_max_nm} nm${m.abbe_number ? ` · Vd = ${m.abbe_number.toFixed(2)}` : ""}</span>`;
+  $("m-n").textContent = fmt(d.probe.n, 7);
+  $("m-ng").textContent = fmt(d.probe.group_index, 7);
+  $("m-b2").textContent = fmt(d.probe.beta2_fs2_mm, 5);
+  $("m-gdd").textContent = fmt(d.probe.GDD_fs2, 5);
+  $("m-tod").textContent = fmt(d.probe.TOD_fs3, 5);
+  $("m-fwhm").textContent = fmt(d.pulse.output_fwhm_fs, 5);
+
+  const wl = d.series.wavelength_nm;
+  if (window.Plotly) {
+    Plotly.react("plot-index", [
+      { x: wl, y: d.series.n, name: "n", line: { color: "#193b4d", width: 2.5 } },
+      { x: wl, y: d.series.group_index, name: "nᵍ", line: { color: "#087e8b", width: 2 } },
+    ], baseLayout("Phase & group indices", "Wavelength (nm)"), { responsive: true });
+
+    Plotly.react("plot-beta2", [
+      { x: wl, y: d.series.beta2_fs2_mm, name: "β₂", line: { color: "#ff6b4a", width: 2.5 } },
+    ], { ...baseLayout("Group-velocity dispersion", "Wavelength (nm)", "fs²/mm"), shapes: [{ type: "line", x0: wl[0], x1: wl[wl.length - 1], y0: 0, y1: 0, line: { color: "#87969a", dash: "dot" } }] }, { responsive: true });
+
+    Plotly.react("plot-beta3", [
+      { x: wl, y: d.series.beta3_fs3_mm, name: "β₃", line: { color: "#b2915b", width: 2.5 } },
+    ], { ...baseLayout("Third-order dispersion", "Wavelength (nm)", "fs³/mm"), shapes: [{ type: "line", x0: wl[0], x1: wl[wl.length - 1], y0: 0, y1: 0, line: { color: "#87969a", dash: "dot" } }] }, { responsive: true });
+
+    if (fRes.ok) {
+      Plotly.react("plot-fresnel-r", [
+        { x: f.angle_deg, y: f.R_s, name: "Rs", line: { color: "#193b4d", width: 2 } },
+        { x: f.angle_deg, y: f.R_p, name: "Rp", line: { color: "#ff6b4a", width: 2 } },
+        { x: f.angle_deg, y: f.R_unpolarized, name: "R avg", line: { color: "#087e8b", width: 2, dash: "dot" } },
+      ], baseLayout("Fresnel Reflectance", "Angle of incidence (deg)", "R"), { responsive: true });
+
+      Plotly.react("plot-fresnel-t", [
+        { x: f.angle_deg, y: f.T_s, name: "Ts", line: { color: "#193b4d", width: 2 } },
+        { x: f.angle_deg, y: f.T_p, name: "Tp", line: { color: "#ff6b4a", width: 2 } },
+        { x: f.angle_deg, y: f.T_unpolarized, name: "T avg", line: { color: "#087e8b", width: 2, dash: "dot" } },
+      ], baseLayout("Fresnel Transmittance", "Angle of incidence (deg)", "T"), { responsive: true });
+    }
+
+    Plotly.react("plot-alpha", [
+      { x: wl, y: d.series["absorption_cm-1"], name: "α (cm⁻¹)", line: { color: "#ff6b4a", width: 2 } },
+    ], baseLayout("Linear absorption coefficient", "Wavelength (nm)", "cm⁻¹"), { responsive: true });
+
+    Plotly.react("plot-slab", [
+      { x: wl, y: d.series.slab_T_incoherent, name: "T slab", line: { color: "#087e8b", width: 2 } },
+      { x: wl, y: d.series.surface_R, name: "R surface", line: { color: "#193b4d", width: 2 } },
+    ], baseLayout("Incoherent slab transmittance & surface reflectance", "Wavelength (nm)"), { responsive: true });
+  }
+  $("zdw").textContent = "Zero-dispersion wavelength(s): " + (d.zero_dispersion_nm.length ? d.zero_dispersion_nm.map(x => `${x.toFixed(2)} nm`).join(", ") : "none in sweep");
+}
+
+function schedule() { clearTimeout(timer); timer = setTimeout(refresh, 120); }
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $(`panel-${btn.dataset.tab}`).classList.add("active");
+    window.dispatchEvent(new Event("resize"));
+  });
+});
+
+$("filter").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => loadCatalog($("filter").value).then(refresh), 150); });
+["material", "thickness", "center", "wlmin", "wlmax", "samples", "fwhm"].forEach(id => $(id).addEventListener("input", schedule));
+$("exportCsv").addEventListener("click", () => {
+  if (!lastData) return;
+  const s = lastData.series;
+  const keys = Object.keys(s);
+  const rows = [keys.join(",")];
+  for (let i = 0; i < s.wavelength_nm.length; i++) rows.push(keys.map(k => s[k][i] ?? "").join(","));
+  const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${lastData.material.key.replace(/\//g, "_")}.csv`;
+  a.click();
+});
+
+loadCatalog().then(() => {
+  const wait = () => window.Plotly ? refresh() : setTimeout(wait, 50);
+  wait();
+});
+</script>
+</body>
+</html>
