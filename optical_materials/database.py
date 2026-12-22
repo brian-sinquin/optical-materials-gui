@@ -79,9 +79,19 @@ class CatalogEntry:
 class RiiDatabase:
     """Catalog and metadata adapter around the ``refractiveindex`` package."""
 
-    def __init__(self, cache_dir: str | Path = ".cache/refractiveindex.info-database"):
-        self.db_path = Path(cache_dir).resolve()
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, cache_dir: str | Path | None = None):
+        if cache_dir is not None:
+            self.db_path = Path(cache_dir).resolve()
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            import refractiveindex as _rii
+
+            bundled = Path(_rii.__file__).parent / "database"
+            if (bundled / "catalog-nk.yml").exists():
+                self.db_path = bundled
+            else:
+                self.db_path = Path(".cache/refractiveindex.info-database").resolve()
+                self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.last_warning = ""
 
     def _ensure_package_database(self, refresh: bool = False) -> None:
