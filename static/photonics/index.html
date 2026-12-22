@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photonics Calculator — Optics Tools</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #fffdf8;
+      --ink: #152a35;
+      --muted: #61737c;
+      --teal: #087e8b;
+      --teal-dark: #06636d;
+      --coral: #ff6b4a;
+      --navy: #193b4d;
+      --border: #d8d4c9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 90% 0%, #dbeeea 0, transparent 35%), var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+    .back {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--teal);
+      text-decoration: none;
+      margin-bottom: 1rem;
+    }
+    .back:hover { text-decoration: underline; }
+    header {
+      border-bottom: 1px solid #b9c5c4;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .eyebrow {
+      color: var(--teal);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    header h1 { font-size: 2rem; letter-spacing: -0.03em; margin-top: 0.2rem; }
+    header p { color: var(--muted); font-size: 0.96rem; margin-top: 0.25rem; }
+    .tabs {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #c5cecb;
+      margin-bottom: 1.25rem;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.55rem 0.9rem;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 0.85rem;
+      color: var(--navy);
+    }
+    .inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.1rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input, select {
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(8, 126, 139, 0.25);
+      border-color: var(--teal);
+    }
+    .results {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.75rem;
+    }
+    .res {
+      background: #f4f1ea;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: 6px;
+      padding: 0.7rem 0.85rem;
+      min-width: 0;
+    }
+    .res .lbl { font-size: 0.74rem; color: var(--muted); margin-bottom: 0.15rem; }
+    .res .val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .formula {
+      margin-top: 0.9rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/">&larr; Optics Tools</a>
+  <header>
+    <div class="eyebrow">Laser Physics &amp; Photonics</div>
+    <h1>Photonics Calculator</h1>
+    <p>Instant client-side calculators for everyday laser lab and photonics work.</p>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="spectral" type="button">Spectral &amp; Energy</button>
+    <button class="tab" data-tab="gaussian" type="button">Gaussian Beam</button>
+    <button class="tab" data-tab="pulse" type="button">Pulsed Laser</button>
+    <button class="tab" data-tab="tbp" type="button">Time-Bandwidth</button>
+    <button class="tab" data-tab="cavity" type="button">Fabry-Pérot / Cavity</button>
+    <button class="tab" data-tab="power" type="button">Power &amp; dB</button>
+  </div>
+
+  <!-- 1. Spectral & Energy -->
+  <section id="panel-spectral" class="panel active">
+    <div class="card">
+      <h2>Wavelength ↔ Frequency ↔ Photon Energy ↔ Wavenumber</h2>
+      <div class="inputs">
+        <label>Wavelength λ (nm)<input id="sp-wl" type="number" step="1" min="0.001" value="800"></label>
+        <label>Spectral bandwidth Δλ (nm)<input id="sp-dwl" type="number" step="0.1" min="0" value="10"></label>
+      </div>
+      <div class="results">
+        <div class="res"><div class="lbl">Frequency ν</div><div class="val" id="sp-freq">—</div></div>
+        <div class="res"><div class="lbl">Angular freq ω</div><div class="val" id="sp-omega">—</div></div>
+        <div class="res"><div class="lbl">Photon energy (eV)</div><div class="val" id="sp-ev">—</div></div>
+        <div class="res"><div class="lbl">Photon energy (J)</div><div class="val" id="sp-j">—</div></div>
+        <div class="res"><div class="lbl">Wavenumber (cm⁻¹)</div><div class="val" id="sp-wn">—</div></div>
+        <div class="res"><div class="lbl">Bandwidth Δν</div><div class="val" id="sp-dnu">—</div></div>
+      </div>
+      <div class="formula">ν = c/λ · E = hν · Δν ≈ (c/λ²) Δλ</div>
+    </div>
+  </section>
+
+  <!-- 2. Gaussian Beam -->
+  <section id="panel-gaussian" class="panel">
+    <div class="card">
+      <h2>Gaussian Beam Propagation (TEM₀₀)</h2>
+      <div class="inputs">
+        <label>Wavelength λ (nm)<input id="gb-wl" type="number" step="1" min="1" value="1030"></label>
+        <label>Waist radius w₀ (µm)<input id="gb-w0" type="number" step="1" min="0.1" value="50"></label>
+        <label>Distance z (mm)<input id="gb-z" type="number" step="1" value="10"></label>
+        <label>Beam quality M²<input id="gb-m2" type="number" step="0.05" min="1" value="1.0"></label>
+      </div>
+      <div class="results">
+        <div class="res"><div class="lbl">Rayleigh range zʀ</div><div class="val" id="gb-zr">—</div></div>
+        <div class="res"><div class="lbl">Confocal / DOF (2zʀ)</div><div class="val" id="gb-dof">—</div></div>
+        <div class="res"><div class="lbl">Half-angle divergence θ</div><div class="val" id="gb-theta">—</div></div>
+        <div class="res"><div class="lbl">Beam radius w(z)</div><div class="val" id="gb-wz">—</div></div>
+        <div class="res"><div class="lbl">Wavefront radius R(z)</div><div class="val" id="gb-rz">—</div></div>
+        <div class="res"><div class="lbl">Gouy phase ψ(z)</div><div class="val" id="gb-gouy">—</div></div>
+      </div>
+      <div class="formula">zʀ = π w₀² / (M² λ) · w(z) = w₀ √(1 + (z/zʀ)²) · θ = M² λ / (π w₀)</div>
+    </div>
+  </section>
+
+  <!-- 3. Pulsed Laser -->
+  <section id="panel-pulse" class="panel">
+    <div class="card">
+      <h2>Pulsed Laser Energy, Peak Power &amp; Intensity</h2>
+      <div class="inputs">
+        <label>Average power (W)<input id="pl-pavg" type="number" step="0.1" min="0" value="1.0"></label>
+        <label>Repetition rate (kHz)<input id="pl-rep" type="number" step="1" min="0.0001" value="100"></label>
+        <label>Pulse FWHM (fs)<input id="pl-tau" type="number" step="10" min="0.1" value="100"></label>
+        <label>Beam radius w (1/e², µm)<input id="pl-w" type="number" step="1" min="0.1" value="50"></label>
+      </div>
+      <div class="results">
+        <div class="res"><div class="lbl">Pulse energy Eₚ</div><div class="val" id="pl-ep">—</div></div>
+        <div class="res"><div class="lbl">Peak power (Gaussian)</div><div class="val" id="pl-ppk">—</div></div>
+        <div class="res"><div class="lbl">Peak fluence F₀ (2Eₚ/πw²)</div><div class="val" id="pl-f0">—</div></div>
+        <div class="res"><div class="lbl">Peak intensity I₀</div><div class="val" id="pl-i0">—</div></div>
+        <div class="res"><div class="lbl">Peak E-field (vacuum)</div><div class="val" id="pl-ef">—</div></div>
+      </div>
+      <div class="formula">Pₚₑₐₖ ≈ 0.94 Eₚ/τ · F₀ = 2Eₚ/(πw²) · I₀ = 2Pₚₑₐₖ/(πw²)</div>
+    </div>
+  </section>
+
+  <!-- 4. Time-Bandwidth Product -->
+  <section id="panel-tbp" class="panel">
+    <div class="card">
+      <h2>Transform-Limited Pulse (Time-Bandwidth Product)</h2>
+      <div class="inputs">
+        <label>Pulse shape
+          <select id="tbp-shape">
+            <option value="0.4413">Gaussian (TBP = 0.4413)</option>
+            <option value="0.3148">sech² (TBP = 0.3148)</option>
+            <option value="0.2206">Lorentzian (TBP = 0.2206)</option>
+          </select>
+        </label>
+        <label>Pulse FWHM τ (fs)<input id="tbp-tau" type="number" step="5" min="0.1" value="50"></label>
+        <label>Center wavelength λ₀ (nm)<input id="tbp-wl" type="number" step="10" min="1" value="800"></label>
+      </div>
+      <div class="results">
+        <div class="res"><div class="lbl">Spectral width Δν</div><div class="val" id="tbp-dnu">—</div></div>
+        <div class="res"><div class="lbl">Spectral width Δλ</div><div class="val" id="tbp-dwl">—</div></div>
+        <div class="res"><div class="lbl">Fractional BW Δν/ν₀</div><div class="val" id="tbp-frac">—</div></div>
+      </div>
+      <div class="formula">Δν · τ ≥ TBP · Δλ ≈ (λ₀² / c) Δν</div>
+    </div>
+  </section>
+
+  <!-- 5. Fabry-Pérot / Cavity -->
+  <section id="panel-cavity" class="panel">
+    <div class="card">
+      <h2>Fabry-Pérot Etalon / Optical Cavity</h2>
+      <div class="inputs">
+        <label>Mirror reflectance R₁ (%)<input id="cv-r1" type="number" step="0.1" min="0.01" max="99.9999" value="99.0"></label>
+        <label>Mirror reflectance R₂ (%)<input id="cv-r2" type="number" step="0.1" min="0.01" max="99.9999" value="99.0"></label>
+        <label>Cavity length L (mm)<input id="cv-l" type="number" step="1" min="0.001" value="10"></label>
+        <label>Refractive index n<input id="cv-n" type="number" step="0.01" min="1" value="1.0"></label>
+        <label>Wavelength λ (nm)<input id="cv-wl" type="number" step="10" min="1" value="1064"></label>
+      </div>
+      <div class="results">
+        <div class="res"><div class="lbl">FSR (frequency)</div><div class="val" id="cv-fsr-hz">—</div></div>
+        <div class="res"><div class="lbl">FSR (wavelength)</div><div class="val" id="cv-fsr-nm">—</div></div>
+        <div class="res"><div class="lbl">Finesse 𝓕</div><div class="val" id="cv-fin">—</div></div>
+        <div class="res"><div class="lbl">Linewidth FWHM</div><div class="val" id="cv-lw">—</div></div>
+        <div class="res"><div class="lbl">Photon lifetime τ꜀</div><div class="val" id="cv-tau">—</div></div>
+        <div class="res"><div class="lbl">Quality factor Q</div><div class="val" id="cv-q">—</div></div>
+      </div>
+      <div class="formula">FSR = c/(2nL) · 𝓕 = π (R₁R₂)¹ᐟ⁴ / (1 − √(R₁R₂)) · τ꜀ = 1/(2π·FWHM)</div>
+    </div>
+  </section>
+
+  <!-- 6. Power & dB -->
+  <section id="panel-power" class="panel">
+    <div class="card">
+      <h2>Optical Power, Decibels &amp; Optical Density</h2>
+      <div class="inputs">
+        <label>Power (mW)<input id="pw-mw" type="number" step="0.1" min="0.0000001" value="10"></label>
+        <label>Attenuation / Loss (dB)<input id="pw-db" type="number" step="0.5" value="3"></label>
+        <label>Optical density (OD)<input id="pw-od" type="number" step="0.1" min="0" value="2"></label>
+      </div>
+      <div class="results">
+        <div class="res"><div class="lbl">Power (dBm)</div><div class="val" id="pw-dbm">—</div></div>
+        <div class="res"><div class="lbl">Loss → Transmission</div><div class="val" id="pw-trans">—</div></div>
+        <div class="res"><div class="lbl">OD → Transmission</div><div class="val" id="pw-od-t">—</div></div>
+        <div class="res"><div class="lbl">OD → Attenuation (dB)</div><div class="val" id="pw-od-db">—</div></div>
+      </div>
+      <div class="formula">P(dBm) = 10 log₁₀(P/1 mW) · T = 10^(−OD) · dB = 10·OD</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const C = 299792458, H = 6.62607015e-34, E_CHARGE = 1.602176634e-19, EPS0 = 8.8541878128e-12;
+const $ = id => document.getElementById(id);
+const sci = (v, unit = "", d = 4) => !Number.isFinite(v) ? "—" : `${v.toPrecision(d)}${unit ? " " + unit : ""}`;
+
+function fmtSI(v, baseUnit, d = 4) {
+  if (!Number.isFinite(v)) return "—";
+  if (v === 0) return `0 ${baseUnit}`;
+  const prefixes = [[1e12,"T"],[1e9,"G"],[1e6,"M"],[1e3,"k"],[1,""],[1e-3,"m"],[1e-6,"µ"],[1e-9,"n"],[1e-12,"p"],[1e-15,"f"]];
+  const av = Math.abs(v);
+  for (const [scale, p] of prefixes) {
+    if (av >= scale * 0.999) return `${(v / scale).toPrecision(d)} ${p}${baseUnit}`;
+  }
+  return `${v.toExponential(d - 1)} ${baseUnit}`;
+}
+
+function calcSpectral() {
+  const wl = +$("sp-wl").value * 1e-9;
+  const dwl = +$("sp-dwl").value * 1e-9;
+  const nu = C / wl;
+  const ev = H * nu / E_CHARGE;
+  $("sp-freq").textContent = fmtSI(nu, "Hz");
+  $("sp-omega").textContent = fmtSI(2 * Math.PI * nu, "rad/s");
+  $("sp-ev").textContent = sci(ev, "eV", 5);
+  $("sp-j").textContent = `${(H * nu).toExponential(3)} J`;
+  $("sp-wn").textContent = sci(1 / (wl * 100), "cm⁻¹", 5);
+  $("sp-dnu").textContent = fmtSI(C / (wl * wl) * dwl, "Hz");
+}
+
+function calcGaussian() {
+  const wl = +$("gb-wl").value * 1e-9;
+  const w0 = +$("gb-w0").value * 1e-6;
+  const z = +$("gb-z").value * 1e-3;
+  const m2 = Math.max(1, +$("gb-m2").value);
+  const zr = Math.PI * w0 * w0 / (m2 * wl);
+  const theta = m2 * wl / (Math.PI * w0);
+  const wz = w0 * Math.sqrt(1 + (z / zr) ** 2);
+  const rz = z === 0 ? Infinity : z * (1 + (zr / z) ** 2);
+  const gouy = Math.atan(z / zr) * 180 / Math.PI;
+  $("gb-zr").textContent = fmtSI(zr, "m");
+  $("gb-dof").textContent = fmtSI(2 * zr, "m");
+  $("gb-theta").textContent = `${(theta * 1e3).toPrecision(4)} mrad`;
+  $("gb-wz").textContent = fmtSI(wz, "m");
+  $("gb-rz").textContent = Number.isFinite(rz) ? fmtSI(rz, "m") : "∞ (flat)";
+  $("gb-gouy").textContent = `${gouy.toFixed(2)}°`;
+}
+
+function calcPulse() {
+  const pavg = +$("pl-pavg").value;
+  const rep = +$("pl-rep").value * 1e3;
+  const tau = +$("pl-tau").value * 1e-15;
+  const w = +$("pl-w").value * 1e-6;
+  const ep = pavg / rep;
+  const ppk = 0.9394 * ep / tau;
+  const area = Math.PI * w * w;
+  const f0 = 2 * ep / area; // J/m^2
+  const i0 = 2 * ppk / area; // W/m^2
+  const ef = Math.sqrt(2 * i0 / (C * EPS0));
+  $("pl-ep").textContent = fmtSI(ep, "J");
+  $("pl-ppk").textContent = fmtSI(ppk, "W");
+  $("pl-f0").textContent = `${(f0 / 1e4).toPrecision(4)} J/cm²`;
+  $("pl-i0").textContent = `${(i0 / 1e4).toExponential(3)} W/cm²`;
+  $("pl-ef").textContent = fmtSI(ef, "V/m");
+}
+
+function calcTBP() {
+  const tbp = +$("tbp-shape").value;
+  const tau = +$("tbp-tau").value * 1e-15;
+  const wl = +$("tbp-wl").value * 1e-9;
+  const dnu = tbp / tau;
+  const dwl = (wl * wl / C) * dnu;
+  const nu0 = C / wl;
+  $("tbp-dnu").textContent = fmtSI(dnu, "Hz");
+  $("tbp-dwl").textContent = fmtSI(dwl, "m");
+  $("tbp-frac").textContent = `${(dnu / nu0 * 100).toPrecision(4)}%`;
+}
+
+function calcCavity() {
+  const r1 = Math.min(0.999999, Math.max(0.0001, +$("cv-r1").value / 100));
+  const r2 = Math.min(0.999999, Math.max(0.0001, +$("cv-r2").value / 100));
+  const L = +$("cv-l").value * 1e-3;
+  const n = +$("cv-n").value;
+  const wl = +$("cv-wl").value * 1e-9;
+  const fsr = C / (2 * n * L);
+  const fsrNm = (wl * wl / C) * fsr;
+  const rr = Math.sqrt(r1 * r2);
+  const fin = Math.PI * Math.sqrt(rr) / (1 - rr);
+  const lw = fsr / fin;
+  const tau = 1 / (2 * Math.PI * lw);
+  const q = (C / wl) / lw;
+  $("cv-fsr-hz").textContent = fmtSI(fsr, "Hz");
+  $("cv-fsr-nm").textContent = fmtSI(fsrNm, "m");
+  $("cv-fin").textContent = sci(fin, "", 4);
+  $("cv-lw").textContent = fmtSI(lw, "Hz");
+  $("cv-tau").textContent = fmtSI(tau, "s");
+  $("cv-q").textContent = q.toExponential(3);
+}
+
+function calcPower() {
+  const mw = +$("pw-mw").value;
+  const db = +$("pw-db").value;
+  const od = +$("pw-od").value;
+  $("pw-dbm").textContent = `${(10 * Math.log10(mw)).toFixed(3)} dBm`;
+  $("pw-trans").textContent = `${(Math.pow(10, -db / 10) * 100).toPrecision(4)}%`;
+  $("pw-od-t").textContent = `${(Math.pow(10, -od) * 100).toExponential(3)}%`;
+  $("pw-od-db").textContent = `${(od * 10).toFixed(2)} dB`;
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $(`panel-${btn.dataset.tab}`).classList.add("active");
+  });
+});
+
+[["sp-wl", calcSpectral], ["sp-dwl", calcSpectral],
+ ["gb-wl", calcGaussian], ["gb-w0", calcGaussian], ["gb-z", calcGaussian], ["gb-m2", calcGaussian],
+ ["pl-pavg", calcPulse], ["pl-rep", calcPulse], ["pl-tau", calcPulse], ["pl-w", calcPulse],
+ ["tbp-shape", calcTBP], ["tbp-tau", calcTBP], ["tbp-wl", calcTBP],
+ ["cv-r1", calcCavity], ["cv-r2", calcCavity], ["cv-l", calcCavity], ["cv-n", calcCavity], ["cv-wl", calcCavity],
+ ["pw-mw", calcPower], ["pw-db", calcPower], ["pw-od", calcPower]
+].forEach(([id, fn]) => $(id).addEventListener("input", fn));
+
+calcSpectral(); calcGaussian(); calcPulse(); calcTBP(); calcCavity(); calcPower();
+</script>
+</body>
+</html>
