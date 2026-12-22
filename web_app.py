@@ -24,7 +24,9 @@ from starlette.staticfiles import StaticFiles
 from optical_materials.database import CatalogEntry, RiiDatabase
 from optical_materials.dispersion import (
     abbe_number,
+    brewster_angle_deg,
     calculate_dispersion,
+    critical_angle_deg,
     fresnel_coefficients,
     pulse_broadening,
     zero_crossings,
@@ -197,11 +199,15 @@ async def api_fresnel(request: Request) -> JSONResponse:
     n2 = complex(float(material.n(np.array([wl_um]))[0]), float(material.k(np.array([wl_um]))[0]))
     angles = np.linspace(0.0, 90.0, samples)
     res = fresnel_coefficients(n_inc, n2, angles)
+    brewster = brewster_angle_deg(n_inc, n2)
+    critical = critical_angle_deg(n_inc, n2)
     return JSONResponse(
         {
             "n_incident": n_inc,
             "n_transmitted_real": float(n2.real),
             "n_transmitted_imag": float(n2.imag),
+            "brewster_deg": brewster,
+            "critical_deg": critical,
             "angle_deg": _to_json_list(res["theta_i_deg"]),
             "R_s": _to_json_list(res["R_s"]),
             "R_p": _to_json_list(res["R_p"]),

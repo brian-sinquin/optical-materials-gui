@@ -265,6 +265,7 @@
         <div class="plot-card" id="plot-fresnel-r"></div>
         <div class="plot-card" id="plot-fresnel-t"></div>
       </div>
+      <p class="caption" id="fresnelInfo"></p>
     </section>
 
     <section id="panel-loss" class="panel">
@@ -410,11 +411,20 @@ async function refresh() {
 
     if (fRes && fRes.ok && f) {
       lastFresnelKey = fresnelKey;
+      const isPseudo = Math.abs(f.n_transmitted_imag) > 1e-12;
+      const bLabel = `${isPseudo ? "Pseudo-Brewster" : "Brewster"} angle θᴮ = ${f.brewster_deg.toFixed(2)}°`;
+      const cLabel = f.critical_deg !== null ? ` · Critical angle θ꜀ = ${f.critical_deg.toFixed(2)}°` : "";
+      $("fresnelInfo").textContent = bLabel + cLabel;
+
+      const rLayout = baseLayout("Fresnel Reflectance", "Angle of incidence (deg)", "R");
+      rLayout.shapes = [{ type: "line", x0: f.brewster_deg, x1: f.brewster_deg, y0: 0, y1: 1, line: { color: "#ff6b4a", width: 1.5, dash: "dash" } }];
+      rLayout.annotations = [{ x: f.brewster_deg, y: 0.96, text: `θᴮ ${f.brewster_deg.toFixed(1)}°`, showarrow: false, xanchor: "left", xshift: 5, font: { size: 11, color: "#ff6b4a" } }];
+
       Plotly.react("plot-fresnel-r", [
         { x: f.angle_deg, y: f.R_s, name: "Rs", line: { color: "#193b4d", width: 2 } },
         { x: f.angle_deg, y: f.R_p, name: "Rp", line: { color: "#ff6b4a", width: 2 } },
         { x: f.angle_deg, y: f.R_unpolarized, name: "R avg", line: { color: "#087e8b", width: 2, dash: "dot" } },
-      ], baseLayout("Fresnel Reflectance", "Angle of incidence (deg)", "R"), { responsive: true });
+      ], rLayout, { responsive: true });
 
       Plotly.react("plot-fresnel-t", [
         { x: f.angle_deg, y: f.T_s, name: "Ts", line: { color: "#193b4d", width: 2 } },
