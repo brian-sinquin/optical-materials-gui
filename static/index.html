@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Optical Materials Lab</title>
   <script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" defer></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
   <style>
     :root {
       --bg: #f4f1ea;
@@ -218,6 +220,10 @@
 
     <div id="error" class="error"></div>
     <div id="sourceCard" class="source-card">Loading catalog…</div>
+    <div id="latexCard" class="source-card" style="display:none;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;border-left-color:var(--navy)">
+      <div id="latexRender" style="overflow-x:auto"></div>
+      <button id="copyLatex" type="button" style="cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--teal);border-color:var(--teal)">Copy LaTeX</button>
+    </div>
 
     <section class="metrics">
       <div class="metric"><div class="label">Phase index n</div><div class="value" id="m-n">—</div></div>
@@ -353,6 +359,22 @@ async function refresh() {
   const prov = m.provenance_url ? ` · <a href="${m.provenance_url}" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none;font-weight:600">source YAML ↗</a>` : "";
   const note = m.comments ? ` · ${m.comments}` : "";
   $("sourceCard").innerHTML = `<strong>${m.label}</strong><br><span>${m.model_name} · ${m.backend_name} · valid ${m.valid_min_nm}–${m.valid_max_nm} nm${m.abbe_number ? ` · Vd = ${m.abbe_number.toFixed(2)}` : ""}${note}${prov}</span>`;
+  if (m.latex) {
+    $("latexCard").style.display = "flex";
+    if (window.katex) {
+      katex.render(m.latex, $("latexRender"), { throwOnError: false, displayMode: false });
+    } else {
+      $("latexRender").textContent = m.latex;
+    }
+    $("copyLatex").onclick = () => {
+      navigator.clipboard.writeText(m.latex).then(() => {
+        $("copyLatex").textContent = "Copied!";
+        setTimeout(() => { $("copyLatex").textContent = "Copy LaTeX"; }, 1200);
+      });
+    };
+  } else {
+    $("latexCard").style.display = "none";
+  }
   $("m-n").textContent = fmt(d.probe.n, 7);
   $("m-ng").textContent = fmt(d.probe.group_index, 7);
   $("m-b2").textContent = fmt(d.probe.beta2_fs2_mm, 5);

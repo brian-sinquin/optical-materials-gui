@@ -152,6 +152,7 @@ async def api_dispersion(request: Request) -> JSONResponse:
                 "comments": _clean_markup(material.comments),
                 "provenance_url": _db.provenance(entry),
                 "abbe_number": vd_val,
+                "latex": material.latex,
             },
             "probe": {k: (float(v[0]) if np.isfinite(v[0]) else None) for k, v in probe.items()},
             "pulse": {
