@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diffraction Gratings — Optics Tools</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #fffdf8;
+      --ink: #152a35;
+      --muted: #61737c;
+      --teal: #087e8b;
+      --coral: #ff6b4a;
+      --navy: #193b4d;
+      --sand: #b2915b;
+      --border: #d8d4c9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 90% 0%, #dbeeea 0, transparent 35%), var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    .back { display: inline-block; font-size: 0.85rem; font-weight: 600; color: var(--teal); text-decoration: none; margin-bottom: 1rem; }
+    .back:hover { text-decoration: underline; }
+    header { border-bottom: 1px solid #b9c5c4; padding-bottom: 1rem; margin-bottom: 1.4rem; }
+    .eyebrow { color: var(--teal); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+    header h1 { font-size: 2rem; letter-spacing: -0.03em; margin-top: 0.2rem; }
+    header p { color: var(--muted); font-size: 0.96rem; margin-top: 0.25rem; }
+    .grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; min-width: 0; }
+    .card h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; margin-bottom: 0.9rem; }
+    .field { display: flex; flex-direction: column; gap: 0.28rem; margin-bottom: 0.75rem; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
+    input, select {
+      font: inherit; font-size: 0.94rem; font-weight: 500; color: var(--ink);
+      background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.6rem; width: 100%;
+    }
+    input:focus, select:focus { outline: 2px solid rgba(8, 126, 139, 0.25); border-color: var(--teal); }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+    .res { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--teal); border-radius: 6px; padding: 0.7rem 0.85rem; min-width: 0; }
+    .res .lbl { font-size: 0.74rem; color: var(--muted); margin-bottom: 0.15rem; }
+    .res .val { font-size: 1.05rem; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+    .diagram-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; margin-bottom: 1rem; text-align: center; }
+    svg { width: 100%; max-width: 680px; height: auto; display: block; margin: 0 auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    td.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    tr.active-order { background: rgba(8, 126, 139, 0.09); font-weight: 600; }
+    .formula { margin-top: 0.8rem; font-size: 0.79rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .warn { color: #9c381f; font-size: 0.84rem; margin-top: 0.5rem; font-weight: 600; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/">&larr; Optics Tools</a>
+  <header>
+    <div class="eyebrow">Diffractive Optics</div>
+    <h1>Diffraction Gratings Calculator</h1>
+    <p>Reflective, blazed (echelette), and transmissive gratings: diffraction orders, Littrow condition, blaze efficiency, dispersion, resolving power, and Treacy compressor GDD.</p>
+  </header>
+
+  <div class="grid">
+    <aside class="card">
+      <h2>Grating &amp; Beam</h2>
+      <div class="field">Grating type
+        <select id="type">
+          <option value="blazed" selected>Blazed (reflective echelette)</option>
+          <option value="reflective">Reflective</option>
+          <option value="transmissive">Transmissive</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">Grooves (l/mm)<input id="lpmm" type="number" step="50" min="1" value="1200"></div>
+        <div class="field">Order m<input id="order" type="number" step="1" value="1"></div>
+      </div>
+      <div class="row2">
+        <div class="field">Wavelength λ (nm)<input id="wl" type="number" step="10" min="1" value="800"></div>
+        <div class="field">Incidence θᵢ (deg)<input id="thetaI" type="number" step="1" min="-89.9" max="89.9" value="28.7"></div>
+      </div>
+      <div class="field" id="blazeField">Blaze angle θᴮ (deg)
+        <input id="thetaB" type="number" step="0.5" min="0" max="89" value="28.7">
+      </div>
+      <div class="row2" id="indexFields" style="display:none">
+        <div class="field">Incident n₁<input id="n1" type="number" step="0.01" min="1" value="1.0"></div>
+        <div class="field">Transmitted n₂<input id="n2" type="number" step="0.01" min="1" value="1.5"></div>
+      </div>
+      <div class="row2">
+        <div class="field">Beam width W (mm)<input id="width" type="number" step="1" min="0.1" value="10"></div>
+        <div class="field">Lens focal f (mm)<input id="focal" type="number" step="10" min="1" value="200"></div>
+      </div>
+      <div class="field" id="compField">Grating pair sep. Lₚ (mm) — single pass
+        <input id="sep" type="number" step="10" min="0" value="300">
+      </div>
+      <div class="formula" id="eqBox"></div>
+    </aside>
+
+    <main>
+      <div class="metrics">
+        <div class="res"><div class="lbl">Period d</div><div class="val" id="m-d">—</div></div>
+        <div class="res"><div class="lbl">Diffraction θₘ</div><div class="val" id="m-tm">—</div></div>
+        <div class="res"><div class="lbl">Littrow θʟ</div><div class="val" id="m-tl">—</div></div>
+        <div class="res"><div class="lbl">Angular disp. dθ/dλ</div><div class="val" id="m-ad">—</div></div>
+        <div class="res"><div class="lbl">Linear disp. dx/dλ</div><div class="val" id="m-ld">—</div></div>
+        <div class="res"><div class="lbl">Resolving power R</div><div class="val" id="m-r">—</div></div>
+        <div class="res" id="res-eff"><div class="lbl">Blaze eff. (scalar)</div><div class="val" id="m-eff">—</div></div>
+        <div class="res" id="res-gdd"><div class="lbl">Pair GDD (1-pass)</div><div class="val" id="m-gdd">—</div></div>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg id="svg" viewBox="0 0 640 300" aria-label="Grating diffraction geometry"></svg>
+        <div id="warn" class="warn"></div>
+      </div>
+
+      <div class="card">
+        <h2>Propagating Diffraction Orders</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Order m</th>
+              <th>Angle θₘ (deg)</th>
+              <th>dθ/dλ (mrad/nm)</th>
+              <th>Littrow λʟ (nm)</th>
+              <th id="th-eff">Blaze eff. (%)</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const C = 299792458;
+const $ = id => document.getElementById(id);
+const deg2rad = d => d * Math.PI / 180;
+const rad2deg = r => r * 180 / Math.PI;
+const sinc = x => Math.abs(x) < 1e-12 ? 1 : Math.sin(x) / x;
+
+function blazeEfficiency(d, wl, ti, tm, tb) {
+  const arg = (Math.PI * d / wl) * (Math.sin(ti - tb) + Math.sin(tm - tb));
+  const s = sinc(arg);
+  return s * s;
+}
+
+function update() {
+  const type = $("type").value;
+  const isTrans = type === "transmissive";
+  const isBlazed = type === "blazed";
+  $("blazeField").style.display = isBlazed ? "flex" : "none";
+  $("res-eff").style.display = isBlazed ? "block" : "none";
+  $("th-eff").style.display = isBlazed ? "table-cell" : "none";
+  $("indexFields").style.display = isTrans ? "grid" : "none";
+  $("compField").style.display = isTrans ? "none" : "block";
+  $("res-gdd").style.display = isTrans ? "none" : "block";
+
+  const lpmm = Math.max(1e-3, +$("lpmm").value);
+  const d = 1e-3 / lpmm; // m
+  const m = parseInt($("order").value, 10) || 0;
+  const wl = Math.max(1e-12, +$("wl").value * 1e-9);
+  const ti = deg2rad(+$("thetaI").value);
+  const tb = deg2rad(+$("thetaB").value);
+  const n1 = isTrans ? +$("n1").value : 1.0;
+  const n2 = isTrans ? +$("n2").value : 1.0;
+  const W = +$("width").value * 1e-3;
+  const f = +$("focal").value * 1e-3;
+  const Lp = +$("sep").value * 1e-3;
+
+  $("eqBox").textContent = isTrans
+    ? "d(n₁ sinθᵢ − n₂ sinθₘ) = mλ"
+    : "d(sinθᵢ + sinθₘ) = mλ";
+
+  const sinTm = isTrans
+    ? (n1 * Math.sin(ti) - m * wl / d) / n2
+    : (m * wl / d - Math.sin(ti));
+
+  const sinLit = isTrans ? (m * wl / (d * (n1 + n2))) : (m * wl / (2 * d));
+  $("m-d").textContent = `${(d * 1e6).toFixed(4)} µm`;
+  $("m-tl").textContent = Math.abs(sinLit) <= 1 ? `${rad2deg(Math.asin(sinLit)).toFixed(2)}°` : "N/A";
+  $("m-r").textContent = Math.round(Math.abs(m) * (W / d)).toLocaleString();
+
+  if (Math.abs(sinTm) <= 1) {
+    const tm = Math.asin(sinTm);
+    const cosTm = Math.cos(tm);
+    const ad = (isTrans ? -m / n2 : m) / (d * cosTm); // rad/m
+    const ld = f * ad; // m/m
+    $("m-tm").textContent = `${rad2deg(tm).toFixed(2)}°`;
+    $("m-ad").textContent = `${(ad * 1e-6).toFixed(4)} mrad/nm`;
+    $("m-ld").textContent = `${(ld * 1e-6).toFixed(4)} mm/nm`;
+    if (isBlazed) {
+      $("m-eff").textContent = `${(blazeEfficiency(d, wl, ti, tm, tb) * 100).toFixed(1)}%`;
+    }
+    if (!isTrans) {
+      const gdd = -(m * m * wl ** 3 * Lp) / (Math.PI * C * C * d * d * cosTm ** 3); // s^2
+      $("m-gdd").textContent = `${(gdd * 1e30).toFixed(1)} fs²`;
+    }
+    $("warn").textContent = "";
+    drawDiagram(type, ti, tm, tb, d, wl, n1, n2);
+  } else {
+    $("m-tm").textContent = "Evanescent";
+    $("m-ad").textContent = "—";
+    $("m-ld").textContent = "—";
+    $("m-eff").textContent = "—";
+    $("m-gdd").textContent = "—";
+    $("warn").textContent = `Order m = ${m} does not propagate (|sin θₘ| = ${Math.abs(sinTm).toFixed(3)} > 1).`;
+    drawDiagram(type, ti, null, tb, d, wl, n1, n2);
+  }
+
+  // Orders table
+  const tbody = $("ordersBody");
+  tbody.innerHTML = "";
+  const mMax = Math.min(8, Math.ceil((d * (n1 + n2)) / wl) + 1);
+  for (let k = -mMax; k <= mMax; k++) {
+    const s = isTrans ? (n1 * Math.sin(ti) - k * wl / d) / n2 : (k * wl / d - Math.sin(ti));
+    if (Math.abs(s) > 1) continue;
+    const tk = Math.asin(s);
+    const adk = (isTrans ? -k / n2 : k) / (d * Math.cos(tk));
+    const litWl = k === 0 ? "—" : isBlazed
+      ? `${Math.abs(2 * d * Math.sin(tb) / k * 1e9).toFixed(1)} nm`
+      : `${Math.abs(d * (n1 + n2) * Math.sin(ti) / k * 1e9).toFixed(1)} nm`;
+    const tr = document.createElement("tr");
+    if (k === m) tr.className = "active-order";
+    const effCell = isBlazed ? `<td class="num">${(blazeEfficiency(d, wl, ti, tk, tb) * 100).toFixed(1)}%</td>` : "";
+    tr.innerHTML = `<td class="num">${k >= 0 ? "+" + k : k}</td><td class="num">${rad2deg(tk).toFixed(2)}°</td><td class="num">${(adk * 1e-6).toFixed(4)}</td><td class="num">${litWl}</td>${effCell}`;
+    tbody.appendChild(tr);
+  }
+}
+
+function drawDiagram(type, ti, tm, tb, d, wl, n1, n2) {
+  const svg = $("svg");
+  const cx = 320, cy = type === "transmissive" ? 150 : 210, len = 145;
+  const isTrans = type === "transmissive";
+  const inX = cx - len * Math.sin(ti), inY = cy - len * Math.cos(ti);
+  let outHtml = "";
+  if (tm !== null) {
+    const outX = cx + (isTrans ? len * Math.sin(tm) : -len * Math.sin(tm));
+    const outY = cy + (isTrans ? len * Math.cos(tm) : -len * Math.cos(tm));
+    outHtml = `<line x1="${cx}" y1="${cy}" x2="${outX.toFixed(1)}" y2="${outY.toFixed(1)}" stroke="#ff6b4a" stroke-width="2.5"/>
+               <text x="${(outX + (outX >= cx ? 6 : -48)).toFixed(1)}" y="${(outY + (isTrans ? 12 : -4)).toFixed(1)}" fill="#ff6b4a" font-size="13" font-weight="700">θₘ</text>`;
+  }
+  const teeth = [];
+  if (type === "blazed") {
+    const step = 28;
+    const h = Math.min(20, Math.max(4, step * Math.tan(tb)));
+    for (let x = 100; x < 540; x += step) {
+      teeth.push(`L ${x} ${cy} L ${x + step} ${cy - h}`);
+    }
+  }
+  const gratingLine = type === "blazed"
+    ? `<path d="M 100 ${cy} ${teeth.join(" ")} L 540 ${cy}" fill="none" stroke="#152a35" stroke-width="2.5"/>`
+    : `<line x1="100" y1="${cy}" x2="540" y2="${cy}" stroke="#152a35" stroke-width="4" stroke-dasharray="${isTrans ? "8 5" : "none"}"/>`;
+
+  svg.innerHTML = `
+    <line x1="${cx}" y1="20" x2="${cx}" y2="280" stroke="#87969a" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <text x="${cx + 6}" y="32" fill="#61737c" font-size="11">normal</text>
+    ${gratingLine}
+    <line x1="${inX.toFixed(1)}" y1="${inY.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="#087e8b" stroke-width="2.5"/>
+    <text x="${(inX + (inX <= cx ? -24 : 6)).toFixed(1)}" y="${(inY - 4).toFixed(1)}" fill="#087e8b" font-size="13" font-weight="700">θᵢ</text>
+    ${outHtml}
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="#152a35"/>
+  `;
+}
+
+["type", "lpmm", "order", "wl", "thetaI", "thetaB", "n1", "n2", "width", "focal", "sep"].forEach(id => $(id).addEventListener("input", update));
+update();
+</script>
+</body>
+</html>
+EOF
