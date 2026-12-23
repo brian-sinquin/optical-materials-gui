@@ -31,6 +31,18 @@
       width: 100%;
       flex: 1;
     }
+    .back {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      margin-bottom: 1rem;
+    }
+    .back:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
     header {
       margin-bottom: 3rem;
       border-bottom: 1px solid var(--border);
@@ -124,6 +136,7 @@
 </head>
 <body>
   <main class="container">
+    <a class="back" href="https://brian-sinquin.fr">&larr; brian-sinquin.fr</a>
     <header>
       <h1>Optics Tools</h1>
       <p>Interactive web utilities for optics, photonics, and dispersion analysis.</p>
